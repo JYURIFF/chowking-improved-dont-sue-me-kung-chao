@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chowking Redesign Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout concept: one responsive ordering shell. Sticky header with a single nav for every width, then stacked sections:
+   start-order bar, popular at branch, Smart Bundle Builder (AI, purple), promos, branch info. Cart and tracking are views of the same shell. */
+:root{
+  --bg:#f3f4f8; --surface:#ffffff; --surface-2:#e9ebf1; --ink:#1a1d26; --muted:#565e70; --line:#d6d9e2;
+  --accent:#c2151b; --accent-ink:#ffffff; --accent-soft:#fdebea;
+  --ai:#5d2fcf; --ai-ink:#ffffff; --ai-soft:#eee8fc; --ai-line:#c6b4f3;
+  --ok:#0a6c63; --ok-soft:#ddf2ef; --warn:#7f5200; --warn-soft:#fdefc9; --bad:#b0221a; --bad-soft:#fde4e1;
+  --shadow:0 1px 2px rgba(20,24,40,.06),0 8px 24px rgba(20,24,40,.07);
+  --font-body:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-head:'Bricolage Grotesque','Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1117; --surface:#181b23; --surface-2:#232734; --ink:#eceef5; --muted:#a3abbb; --line:#2c3141;
+    --accent:#ff7276; --accent-ink:#1c0607; --accent-soft:#3b1618;
+    --ai:#b99fff; --ai-ink:#180c3d; --ai-soft:#231a40; --ai-line:#4a3b86;
+    --ok:#62d8ca; --ok-soft:#10312e; --warn:#f2c34f; --warn-soft:#3a2d0b; --bad:#ff8c82; --bad-soft:#401a17;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1117; --surface:#181b23; --surface-2:#232734; --ink:#eceef5; --muted:#a3abbb; --line:#2c3141;
+  --accent:#ff7276; --accent-ink:#1c0607; --accent-soft:#3b1618;
+  --ai:#b99fff; --ai-ink:#180c3d; --ai-soft:#231a40; --ai-line:#4a3b86;
+  --ok:#62d8ca; --ok-soft:#10312e; --warn:#f2c34f; --warn-soft:#3a2d0b; --bad:#ff8c82; --bad-soft:#401a17;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:40}
+h1,h2,h3{font-family:var(--font-head);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:1.45rem} h3{font-size:1.05rem}
+p{margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ai);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:60;text-decoration:none}
+.skip:focus{top:calc(env(safe-area-inset-top,0px) + 8px)}
+.wrap{max-width:1080px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* concept strip */
+.concept-strip{background:var(--ink);color:var(--bg);font-size:12.5px;padding-block:7px}
+.concept-strip .wrap{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
+.concept-strip b{font-weight:700}
+
+/* header */
+.site-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:10px;padding-block:10px;flex-wrap:wrap}
+.brand{grid-area:brand;font-family:var(--font-head);font-weight:700;font-size:1.35rem;color:var(--accent);text-decoration:none;letter-spacing:-.01em}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--muted)}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.chip .dot.closed{background:var(--bad)}
+.cartbtn{grid-area:cart;display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:7px 14px;font-weight:700;text-decoration:none;min-height:36px}
+.cartbtn .n{background:var(--accent-ink);color:var(--accent);border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px;padding-inline:5px}
+nav.main{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+nav.main a,nav.main button{white-space:nowrap;text-decoration:none;border:0;background:transparent;padding:7px 12px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;min-height:36px}
+nav.main a:hover,nav.main button:hover{background:var(--surface-2);color:var(--ink)}
+nav.main a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+
+main{padding-block:22px 110px;display:grid;gap:28px}
+section.block{display:grid;gap:14px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sec-head .sub{color:var(--muted);font-size:14px}
+.link{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card.lift{box-shadow:var(--shadow)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);padding:9px 18px;font-weight:700;cursor:pointer;min-height:42px;text-decoration:none;line-height:1.2}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ai{background:var(--ai);border-color:var(--ai);color:var(--ai-ink)}
+.btn.ai:hover{filter:brightness(1.08)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.btn.sm{min-height:34px;padding:5px 13px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed;filter:none}
+.btn.block{width:100%}
+
+.stepper{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.stepper button{width:34px;height:34px;border:0;background:transparent;font-size:18px;font-weight:700;cursor:pointer}
+.stepper button:hover{background:var(--surface-2)}
+.stepper output{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+.pill.ai{background:var(--ai);color:var(--ai-ink)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.mute{background:var(--surface-2);color:var(--muted)}
+.pill.outline{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+
+/* rationale badges (demo) */
+.rat{display:none;align-items:center;gap:6px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;width:fit-content;max-width:100%;white-space:normal;line-height:1.35}
+body.show-rat .rat{display:inline-flex}
+
+/* start bar */
+.start{display:grid;gap:14px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;padding:7px 18px;border-radius:999px;font-weight:700;cursor:pointer;min-height:36px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.field{display:grid;gap:5px}
+.field label{font-weight:700;font-size:13px}
+.field .row{display:flex;gap:8px;flex-wrap:wrap}
+select{max-width:100%;flex:1 1 140px;width:140px;min-width:0;text-overflow:ellipsis}
+.ai-grid>*,.ai-panel>*{min-width:0}
+input[type=text],input[type=number],select{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;min-height:42px;min-width:0}
+input[type=text]{flex:1 1 220px}
+.branches{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.branch{text-align:left;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);padding:11px 13px;cursor:pointer;display:grid;gap:3px}
+.branch[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.branch .nm{font-weight:700}
+.branch .meta{font-size:13px;color:var(--muted)}
+.status{font-size:13px;color:var(--muted);min-height:20px}
+
+/* menu cards */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}
+.grid>*{min-width:0}
+.item{display:grid;gap:10px;align-content:start;padding:0;overflow:hidden}
+.item .tile{background:var(--surface-2);height:110px;display:grid;place-items:center}
+.item .tile svg{width:120px;height:80px}
+.item .body{padding:0 14px 14px;display:grid;gap:9px}
+.item .nm{font-weight:700;line-height:1.25}
+.item .price{font-family:var(--font-head);font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.item .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.item .act{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.item.na{opacity:.8}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.cats button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* AI panel */
+.ai-panel{border:1.5px solid var(--ai-line);background:var(--ai-soft);border-radius:18px;padding:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.ai-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ai-head h2{font-size:1.25rem}
+.ai-panel p.help{color:var(--muted);font-size:14px}
+.ai-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.ai-grid.two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.ai-inputs{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.ai-inputs .field{gap:4px}
+.prefs{display:flex;gap:6px;flex-wrap:wrap}
+.prefs button{border:1.5px solid var(--ai-line);background:var(--surface);border-radius:999px;padding:6px 13px;font-weight:600;cursor:pointer;min-height:36px;font-size:13.5px}
+.prefs button[aria-pressed="true"]{background:var(--ai);color:var(--ai-ink);border-color:var(--ai)}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sug{background:var(--surface);border:1.5px solid var(--ai);border-radius:16px;padding:14px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.sug.alt{border-color:var(--ai-line);padding:10px 14px}
+.sug .top{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+ul.bundle{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ul.bundle li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px dashed var(--line);padding-bottom:5px}
+ul.bundle li:last-child{border-bottom:0}
+.tot{display:flex;justify-content:space-between;font-weight:700;gap:10px;flex-wrap:wrap}
+.tot .ok{color:var(--ok)} .tot .bad{color:var(--bad)}
+details.why{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
+details.why summary{cursor:pointer;font-weight:700;color:var(--ai)}
+details.why ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+.note{font-size:12.5px;color:var(--muted)}
+.skel{display:grid;gap:8px}
+.skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line),var(--surface-2),var(--line));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.prog{height:6px;border-radius:3px;background:var(--surface);border:1px solid var(--ai-line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ai);width:0;animation:fill var(--dur,1.8s) linear forwards}
+.prog.hold i{animation-play-state:paused}
+@keyframes fill{to{width:100%}}
+.callout{border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.callout.warn{background:var(--warn-soft);color:var(--ink);border:1.5px solid var(--warn)}
+.callout.gray{background:var(--surface);border:1.5px solid var(--line)}
+.callout h3{display:flex;gap:8px;align-items:center}
+.callout.warn h3{color:var(--warn)}
+.picks{display:grid;gap:6px}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+
+/* promos */
+.promos{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.promo{display:grid;gap:10px;align-content:start}
+.promo .hd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.promo h3{font-size:1.1rem}
+details.terms summary{cursor:pointer;color:var(--muted);font-size:13.5px;font-weight:600}
+details.terms p{font-size:13.5px;color:var(--muted);margin-top:6px}
+.past{opacity:.85}
+
+/* cart */
+.cart-grid{display:grid;gap:18px;grid-template-columns:1fr}
+@media(min-width:880px){.cart-grid{grid-template-columns:1.5fr 1fr;align-items:start}}
+.cline{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.cline:last-child{border-bottom:0}
+.cline .nm{font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cline .sub{color:var(--muted);font-size:13px}
+.cline .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.sumrow{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-variant-numeric:tabular-nums}
+.sumrow.total{font-weight:700;font-size:1.15rem;border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.blockers{display:grid;gap:6px;margin:8px 0}
+.blockers .b{background:var(--warn-soft);border-radius:10px;padding:8px 12px;font-size:13.5px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.empty{text-align:center;padding:28px 12px;display:grid;gap:12px;justify-items:center}
+
+/* track */
+.steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:18px;position:relative;color:var(--muted)}
+.steps li::before{content:"";position:absolute;left:13px;top:26px;bottom:-2px;width:2px;background:var(--line)}
+.steps li:last-child::before{display:none}
+.steps .dotn{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--surface)}
+.steps li.done{color:var(--ink)}
+.steps li.done .dotn{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.steps li.now .dotn{border-color:var(--ok);color:var(--ok)}
+.steps li.now{color:var(--ink);font-weight:700}
+
+/* toast */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:50;width:min(440px,calc(100% - 32px))}
+.toast{background:var(--ink);color:var(--bg);border-radius:14px;padding:11px 14px;display:grid;gap:7px;box-shadow:var(--shadow)}
+.toast .r{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.toast button{background:transparent;border:0;color:var(--bg);font-weight:700;text-decoration:underline;cursor:pointer;min-height:32px;padding:0 6px}
+.toast .tb{height:3px;border-radius:2px;background:rgba(127,127,127,.4);overflow:hidden}
+.toast .tb i{display:block;height:100%;background:var(--bg);width:100%;animation:drain var(--ms,5s) linear forwards}
+@keyframes drain{to{width:0}}
+
+/* demo controls */
+#demo-btn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:45;box-shadow:var(--shadow)}
+#demo{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:45;width:min(330px,calc(100% - 32px));background:var(--surface);border:1.5px solid var(--ink);border-radius:16px;padding:14px;display:grid;gap:10px;box-shadow:var(--shadow)}
+#demo h3{font-size:1rem}
+#demo label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
+#demo fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+#demo legend{font-weight:700;font-size:13px;margin-bottom:4px;padding:0}
+
+footer{border-top:1px solid var(--line);padding-block:22px 40px;color:var(--muted);font-size:13.5px}
+footer .cols{display:flex;gap:10px 22px;flex-wrap:wrap}
+dialog{border:1.5px solid var(--ink);border-radius:18px;padding:20px;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(10,12,20,.55)}
+dialog ul{padding-left:18px;display:grid;gap:8px}
+@media(max-width:640px){
+  .bar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand cart" "chip chip";gap:8px 10px}
+  .bar .spacer{display:none}
+  .bar .bchip{grid-area:chip;justify-self:start;max-width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}.prog i{width:100%}}
+</style>
+<style>[hidden]{display:none!important}body{margin:0}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="concept-strip"><div class="wrap"><b>Student redesign concept</b><span>Usability course project. Not affiliated with or endorsed by Chowking. Prices, hours, branches and promos are sample data.</span></div></div>
+<div id="hdr"></div>
+<main id="main" class="wrap" tabindex="-1"></main>
+<footer><div class="wrap">
+  <div class="cols">
+    <a href="https://www.chowking.ph/menu/allergen-declaration" target="_blank" rel="noopener">Allergen information (official)</a>
+    <button class="link" data-act="openHelp">Help and FAQs</button>
+    <a href="https://www.chowking.ph" target="_blank" rel="noopener">Official site</a>
+  </div>
+  <p style="margin-top:10px">Prototype for a heuristic evaluation case study. AI behavior is rule-based and scripted for demonstration.</p>
+</div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<button id="demo-btn" class="btn sm" data-act="toggleDemo" aria-expanded="false" aria-controls="demo">Demo controls</button>
+<div id="demo" hidden></div>
+<div class="sr" id="live" aria-live="polite"></div>
+<dialog id="help" aria-labelledby="help-t">
+  <h2 id="help-t">Help</h2>
+  <p class="note" style="margin:6px 0 12px">Help is in the same place on every page and every screen size.</p>
+  <ul>
+    <li><a href="https://www.chowking.ph/faq" target="_blank" rel="noopener">FAQs on chowking.ph</a></li>
+    <li><a href="https://help.chowking.ph" target="_blank" rel="noopener">Help Center</a></li>
+    <li><a href="https://www.chowking.ph/menu/allergen-declaration" target="_blank" rel="noopener">Allergen declaration</a></li>
+    <li><a href="https://www.chowking.ph/contact-us" target="_blank" rel="noopener">Contact us</a></li>
+  </ul>
+  <div style="margin-top:16px"><button class="btn sm" data-act="closeHelp">Close</button></div>
+</dialog>
+
+<script>
+(function(){
+'use strict';
+/* ---------- sample data (illustrative) ---------- */
+var MENU=[
+ {id:'spicy',name:'Spicy Chao Fan',cat:'Chao Fan',price:99,feeds:1,tags:['Spicy'],avail:['A','B','C']},
+ {id:'siomai',name:'Siomai Chao Fan',cat:'Chao Fan',price:95,feeds:1,tags:[],avail:['A','B','C']},
+ {id:'beef',name:'Beef Chao Fan',cat:'Chao Fan',price:89,feeds:1,tags:[],avail:['A','B','C']},
+ {id:'braised',name:'Braised Beef with Rice',cat:'Rice Meals',price:139,feeds:1,tags:[],avail:['A','B','C']},
+ {id:'chicken',name:'8pc Chinese-Style Fried Chicken',cat:'Chicken',price:449,feeds:4,tags:[],avail:['A','B']},
+ {id:'siopao',name:'Chunky Asado Siopao',cat:'Siopao',price:55,feeds:0,tags:[],avail:['A','B','C']},
+ {id:'halo',name:'Halo-Halo Supreme',cat:'Desserts',price:99,feeds:0,tags:[],avail:['A','C']}
+];
+var BRANCHES=[
+ {id:'A',name:'Bacoor, Molino (sample)',addr:'Molino Blvd, Bacoor',open:6,close:22,dist:1.2},
+ {id:'B',name:'Imus, Aguinaldo Hwy (sample)',addr:'Aguinaldo Hwy, Imus',open:0,close:24,dist:3.4},
+ {id:'C',name:'Dasmarinas, Salitran (sample)',addr:'Salitran, Dasmarinas',open:7,close:21,dist:5.8}
+];
+var PROMOS=[
+ {id:'p10',title:'10% off orders of ₱300 or more',ends:'Ends Dec 31',chan:'Delivery and pickup',terms:'Sample promo for this prototype. Applies to the food subtotal. Cannot be combined with other promos.',min:300,
+  calc:function(c){return c.sub>=300?Math.round(c.sub*0.1):0},need:function(c){return c.sub>=300?0:300-c.sub},needTxt:function(n){return 'Add '+peso(n)+' more to qualify'}},
+ {id:'p2s',title:'₱20 off when you add 2 or more Chunky Asado Siopao',ends:'Ends Dec 31',chan:'Delivery, pickup and dine-in',terms:'Sample promo for this prototype. Discount applies once per order. Cannot be combined with other promos.',
+  calc:function(c){return (c.q.siopao||0)>=2?20:0},need:function(c){return (c.q.siopao||0)>=2?0:2-(c.q.siopao||0)},needTxt:function(n){return 'Add '+n+' more siopao to qualify'}}
+];
+var PAST={title:'Mix & Match: Lucky Combos',ended:'Ended Aug 31, 2024'};
+var FEE=49;
+var ALLERGEN_URL='https://www.chowking.ph/menu/allergen-declaration';
+
+/* ---------- state ---------- */
+function peso(n){return '₱'+Math.round(n).toLocaleString('en-PH')}
+function fresh(){
+  return {mode:'delivery',address:'Blk 5 Lot 3, Molino 4, Bacoor (sample)',located:true,branchId:null,cart:{},promo:null,cat:'All',
+    ai:{state:'entry',people:3,budget:500,prefs:{dessert:false,chicken:false,mild:false},list:[],guess:null,idx:0,cur:null,alt:null,edit:null,acc:null,regen:false,lowMsg:''},
+    demo:{outcome:'auto',hold:false,open:false},order:null,view:'home'};
+}
+var S=fresh();
+S.branchId=firstOpen().id;
+var T={load:null,toast:null,track:null};
+
+function firstOpen(){for(var i=0;i<BRANCHES.length;i++){if(isOpen(BRANCHES[i]))return BRANCHES[i]}return BRANCHES[1]}
+function hourNow(){var d=new Date();return d.getHours()+d.getMinutes()/60}
+function isOpen(b){var h=hourNow();return h>=b.open&&h<b.close}
+function fmtH(h){if(h===24||h===0)return '12:00 AM';var s=h>=12?'PM':'AM';var x=h%12||12;return x+':00 '+s}
+function hoursTxt(b){if(b.open===0&&b.close===24)return 'Open 24 hours';return isOpen(b)?'Open now, closes '+fmtH(b.close):'Closed now, opens '+fmtH(b.open)}
+function branch(){for(var i=0;i<BRANCHES.length;i++){if(BRANCHES[i].id===S.branchId)return BRANCHES[i]}return null}
+function item(id){for(var i=0;i<MENU.length;i++){if(MENU[i].id===id)return MENU[i]}return null}
+function avail(it){return S.branchId?it.avail.indexOf(S.branchId)>-1:null}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function $(s,r){return (r||document).querySelector(s)}
+function live(t){var l=$('#live');l.textContent='';setTimeout(function(){l.textContent=t},30)}
+
+/* ---------- cart math ---------- */
+function cartCalc(){
+  var sub=0,count=0,q={};
+  Object.keys(S.cart).forEach(function(id){var it=item(id),l=S.cart[id];sub+=it.price*l.qty;count+=l.qty;q[id]=l.qty});
+  var c={sub:sub,count:count,q:q,disc:0,fee:0,total:0,promo:null};
+  var p=null;PROMOS.forEach(function(x){if(x.id===S.promo)p=x});
+  if(p){c.promo=p;c.disc=p.calc(c)}
+  c.fee=(S.mode==='delivery'&&count>0)?FEE:0;
+  c.total=sub-c.disc+c.fee;
+  return c;
+}
+function blockers(c){
+  var b=[],br=branch();
+  if(!c.count)return b;
+  if(!br)b.push({t:'Choose a branch so we can check hours and availability.',a:'scrollStart',l:'Choose branch'});
+  else if(!isOpen(br)){var o=null;BRANCHES.forEach(function(x){if(!o&&isOpen(x))o=x});b.push({t:br.name+' is closed right now.',a:o?'pickBranch':'scrollStart',l:o?'Switch to '+o.name:'Change branch',id:o?o.id:''})}
+  if(br){Object.keys(S.cart).forEach(function(id){var it=item(id);if(!avail(it))b.push({t:it.name+' is not available at '+br.name+'.',a:'remove',l:'Remove it',id:id})})}
+  if(S.mode==='delivery'&&!S.address.trim())b.push({t:'Enter a delivery address.',a:'scrollStart',l:'Add address'});
+  return b;
+}
+
+/* ---------- glyphs ---------- */
+function glyph(cat){
+  var s='<svg viewBox="0 0 120 80" aria-hidden="true" focusable="false">';
+  if(cat==='Chao Fan'||cat==='Rice Meals'){
+    var f=cat==='Chao Fan'?'#e3a13a':'#b4542f';
+    s+='<path d="M20 38h80a40 36 0 0 1-80 0z" fill="'+f+'"/><ellipse cx="60" cy="38" rx="40" ry="8" fill="#f4e7c4"/><circle cx="46" cy="36" r="3" fill="#6aa84f"/><circle cx="62" cy="34" r="3" fill="#d9534f"/><circle cx="74" cy="37" r="3" fill="#6aa84f"/>';
+    s+='<path d="M48 22c-4-5 4-8 0-13M62 22c-4-5 4-8 0-13M76 22c-4-5 4-8 0-13" fill="none" stroke="#98a0b0" stroke-width="2.5" stroke-linecap="round"/>';
+  }else if(cat==='Siopao'){
+    s+='<ellipse cx="60" cy="48" rx="34" ry="26" fill="#f2e8d3"/><path d="M60 22c-1 8-2 14-2 22M46 26c3 8 4 14 6 20M74 26c-3 8-4 14-6 20" fill="none" stroke="#d8c9a8" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="60" cy="68" rx="30" ry="5" fill="#b9bfcc" opacity=".5"/>';
+  }else if(cat==='Chicken'){
+    s+='<ellipse cx="54" cy="38" rx="30" ry="22" fill="#d68a2a" transform="rotate(-18 54 38)"/><rect x="74" y="44" width="26" height="8" rx="4" fill="#efe6d2" transform="rotate(28 74 44)"/><circle cx="101" cy="62" r="5" fill="#efe6d2"/><path d="M38 30c8-6 18-6 26-2" fill="none" stroke="#f4c36b" stroke-width="3" stroke-linecap="round"/>';
+  }else{
+    s+='<path d="M34 24h52l-8 44H42z" fill="#f1d2e2"/><path d="M38 40h44l-3 14H41z" fill="#d86aa0"/><path d="M36 28h48" stroke="#8e5fd0" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="19" r="8" fill="#fff3d6"/><rect x="56" y="62" width="8" height="12" fill="#b9bfcc"/>';
+  }
+  return s+'</svg>';
+}
+
+/* ---------- header ---------- */
+function renderHeader(){
+  var br=branch(),c=cartCalc(),v=S.view;
+  var chip=br?'<span class="dot'+(isOpen(br)?'':' closed')+'"></span>'+esc(br.name)+' · '+(S.mode==='delivery'?'Delivery':'Pickup')+' ▾':'Choose a branch ▾';
+  function lk(h,t){return '<a href="#'+h+'"'+(v===h?' aria-current="page"':'')+'>'+t+'</a>'}
+  $('#hdr').innerHTML='<header class="site-top"><div class="wrap"><div class="bar">'
+   +'<a class="brand" href="#home" aria-label="Home">Chowking</a>'
+   +'<button class="chip bchip" data-act="scrollStart" aria-label="Change branch or order type">'+chip+'</button>'
+   +'<span class="spacer"></span>'
+   +'<a class="cartbtn" href="#cart" aria-label="Cart, '+c.count+' items">Cart <span class="n">'+c.count+'</span></a></div>'
+   +'<nav class="main" aria-label="Main">'+lk('home','Home')+lk('menu','Menu')+lk('promos','Promos')
+   +'<button data-act="goBranches">Branches</button><button data-act="openHelp">Help</button></nav>'
+   +'<div class="rat">R6 · fixes F7, F8 · H4 H7 H10 · one nav for every width, Help always present</div></div></header>';
+}
+
+/* ---------- start bar ---------- */
+function branchCard(b){
+  var on=S.branchId===b.id,o=isOpen(b);
+  var d=S.located&&S.mode==='delivery'?' · '+b.dist.toFixed(1)+' km':'';
+  return '<button class="branch" role="radio" aria-checked="'+on+'" data-act="pickBranch" data-id="'+b.id+'">'
+   +'<span class="nm">'+esc(b.name)+'</span><span class="meta">'+esc(b.addr)+d+'</span>'
+   +'<span class="meta"><span class="pill '+(o?'ok':'bad')+'">'+(o?'Open':'Closed')+'</span> '+hoursTxt(b)+'</span></button>';
+}
+function renderStart(){
+  var list=BRANCHES.slice();
+  if(S.located&&S.mode==='delivery')list.sort(function(a,b){return a.dist-b.dist});
+  var pick=S.mode==='delivery';
+  return '<section class="block" id="start" aria-labelledby="start-t"><div class="card lift start">'
+   +'<div class="sec-head"><h2 id="start-t" tabindex="-1">Start your order</h2><span class="rat">R1 · fixes F1, F4 · H4 H1 H5 · mode and branch set once, carried everywhere</span></div>'
+   +'<div class="seg" role="group" aria-label="Order type"><button data-act="mode" data-v="delivery" aria-pressed="'+(S.mode==='delivery')+'">Delivery</button><button data-act="mode" data-v="pickup" aria-pressed="'+(S.mode==='pickup')+'">Pickup</button></div>'
+   +(pick?'<div class="field"><label for="addr">Delivery address</label><div class="row"><input id="addr" type="text" autocomplete="street-address" value="'+esc(S.address)+'" placeholder="House number, street, barangay"><button class="btn" data-act="find">Find nearby branches</button><button class="btn" data-act="locate">Use my location</button></div><div class="status" id="loc-status" role="status"></div></div>':'<p class="note">Pick the branch where you will collect your order.</p>')
+   +'<div class="field"><span id="br-l" style="font-weight:700;font-size:13px">'+(pick?'Branch that will deliver':'Pickup branch')+'</span><div class="branches" role="radiogroup" aria-labelledby="br-l">'+list.map(branchCard).join('')+'</div></div>'
+   +'</div></section>';
+}
+
+/* ---------- menu card ---------- */
+function cardHTML(it,withRat){
+  var a=avail(it),l=S.cart[it.id],br=branch();
+  var av=a===null?'<span class="pill mute">Choose a branch to check availability</span>':(a?'<span class="pill ok">Available at your branch</span>':'<span class="pill bad">Not at '+esc(br.name.split(',')[0])+'</span>');
+  var act;
+  if(a===false)act='<button class="btn sm" data-act="scrollStart">Try another branch</button>';
+  else if(l)act='<div class="stepper" role="group" aria-label="Quantity of '+esc(it.name)+'"><button data-act="dec" data-id="'+it.id+'" aria-label="Remove one">−</button><output>'+l.qty+'</output><button data-act="inc" data-id="'+it.id+'" aria-label="Add one">+</button></div>';
+  else act='<button class="btn primary sm" data-act="add" data-id="'+it.id+'">Add to order</button>';
+  return '<article class="card item'+(a===false?' na':'')+'"><div class="tile">'+glyph(it.cat)+'</div><div class="body">'
+   +'<div><div class="nm">'+esc(it.name)+'</div></div>'
+   +'<div class="chips"><span class="price">'+peso(it.price)+'</span>'+it.tags.map(function(t){return '<span class="pill warn">'+t+'</span>'}).join('')+'</div>'
+   +'<div class="chips"><a class="pill outline" href="'+ALLERGEN_URL+'" target="_blank" rel="noopener" aria-label="Allergens for '+esc(it.name)+', opens the official declaration">Allergens ↗</a>'+av+'</div>'
+   +'<div class="act">'+act+'</div>'
+   +(withRat?'<span class="rat">R3 · fixes F3, F4 · H5 H6 H1 · price, allergen link, availability on the card</span>':'')
+   +'</div></article>';
+}
+
+/* ---------- AI engine (rule-based, grounded in the branch menu) ---------- */
+function generate(people,budget,prefs){
+  var items=MENU.filter(function(i){return avail(i)&&!(prefs.mild&&i.tags.indexOf('Spicy')>-1)});
+  var mains=items.filter(function(i){return i.feeds>0}),extras=items.filter(function(i){return i.feeds===0});
+  var halo=items.filter(function(i){return i.id==='halo'})[0],chk=items.filter(function(i){return i.id==='chicken'})[0];
+  var needD=prefs.dessert&&!!halo,needC=prefs.chicken&&!!chk;
+  var out=[],seen={},cheapest=null;
+  function consider(q,feeds,cost){
+    if(feeds<people)return;
+    var ids=Object.keys(q).filter(function(k){return q[k]>0});
+    var rec={items:{},total:cost,feeds:feeds,ids:ids.length};
+    ids.forEach(function(k){rec.items[k]=q[k]});
+    if(!cheapest||cost<cheapest.total)cheapest=rec;
+    if(cost>budget)return;
+    if(needD&&!(q.halo>0))return;
+    if(needC&&!(q.chicken>0))return;
+    var sig=ids.sort().map(function(k){return k+q[k]}).join('|');
+    if(seen[sig])return;seen[sig]=1;
+    rec.ratio=cost/budget;
+    rec.score=ids.length*8+rec.ratio*30-Math.max(0,feeds-people)*4+(q.halo>0?3:0);
+    out.push(rec);
+  }
+  function recExtras(i,q,feeds,cost){
+    if(i===extras.length){consider(q,feeds,cost);return}
+    var e=extras[i],max=e.id==='siopao'?2:Math.min(people,3);
+    for(var n=0;n<=max;n++){var q2=Object.assign({},q);q2[e.id]=n;recExtras(i+1,q2,feeds,cost+e.price*n)}
+  }
+  function recMains(i,q,feeds,cost){
+    if(feeds>people+1&&i>0&&false)return;
+    if(i===mains.length){if(feeds>=people&&feeds<=people+3)recExtras(0,q,feeds,cost);return}
+    var m=mains[i],max=Math.min(people,4);
+    for(var n=0;n<=max;n++){
+      var f=feeds+m.feeds*n;if(f>people+3)break;
+      var q2=Object.assign({},q);q2[m.id]=n;recMains(i+1,q2,f,cost+m.price*n);
+    }
+  }
+  recMains(0,{},0,0);
+  out.sort(function(a,b){return b.score-a.score});
+  var notes=[];
+  if(prefs.dessert&&!halo)notes.push('Halo-Halo Supreme is not available at this branch, so dessert was skipped.');
+  if(prefs.chicken&&!chk)notes.push('Fried chicken is not available at this branch, so it was skipped.');
+  return {list:out.slice(0,10),guess:cheapest,notes:notes};
+}
+function whyList(r){
+  var br=branch(),a=S.ai,w=[];
+  w.push('Total '+peso(r.total)+' fits your '+peso(a.budget)+' budget'+(r.total<=a.budget?', with '+peso(a.budget-r.total)+' left.':'.'));
+  w.push('Covers '+a.people+' '+(a.people===1?'person':'people')+' with '+r.feeds+' main '+(r.feeds===1?'portion':'portions')+'.');
+  w.push('Every item is on the live menu for '+(br?br.name:'your branch')+'.');
+  if(a.prefs.dessert&&r.items.halo)w.push('Includes dessert, as you asked.');
+  if(a.prefs.chicken&&r.items.chicken)w.push('Includes fried chicken, as you asked.');
+  if(a.prefs.mild)w.push('Mild items only.');
+  w.push('Prices come from the same data as your cart, not from the AI.');
+  return w;
+}
+function conf(r){return r.ratio>=0.75?{c:'ok',t:'Good match'}:{c:'warn',t:'Possible match'}}
+
+/* ---------- AI panel render ---------- */
+function bundleItems(items,editable){
+  var ids=Object.keys(items);
+  return '<ul class="bundle">'+ids.map(function(id){
+    var it=item(id),q=items[id];
+    var right=editable?'<span class="stepper"><button data-act="eDec" data-id="'+id+'" aria-label="Remove one '+esc(it.name)+'">−</button><output>'+q+'</output><button data-act="eInc" data-id="'+id+'" aria-label="Add one '+esc(it.name)+'">+</button></span>':'<span>'+peso(it.price*q)+'</span>';
+    return '<li><span>'+(editable?'':q+' × ')+esc(it.name)+'</span>'+right+'</li>'}).join('')+'</ul>';
+}
+function sumItems(items){var t=0;Object.keys(items).forEach(function(k){t+=item(k).price*items[k]});return t}
+function aiHead(sub){
+  return '<div class="ai-head"><span class="pill ai">✦ AI</span><h2 id="ai-title" tabindex="-1">Smart Bundle Builder</h2>'+(sub||'')+'</div>';
+}
+function renderAI(){
+  var a=S.ai,el=$('#ai-panel');if(!el)return;
+  var br=branch(),h='';
+  if(a.state==='entry'){
+    h=aiHead()
+     +'<p class="help">Ordering for a group? Tell us how many people and your budget. AI suggests combinations from your branch’s live menu. You review everything before anything is added.</p>'
+     +'<div class="ai-inputs"><div class="field"><span style="font-weight:700;font-size:13px">People</span><div class="stepper" role="group" aria-label="Number of people"><button data-act="ppl" data-d="-1" aria-label="Fewer people">−</button><output id="ppl-o">'+a.people+'</output><button data-act="ppl" data-d="1" aria-label="More people">+</button></div></div>'
+     +'<div class="field"><label for="bud">Budget (₱)</label><input id="bud" type="number" inputmode="numeric" min="100" step="50" value="'+a.budget+'" style="width:130px"></div></div>'
+     +'<div class="field"><span style="font-weight:700;font-size:13px">Preferences (optional)</span><div class="prefs">'
+     +'<button data-act="pref" data-k="dessert" aria-pressed="'+a.prefs.dessert+'">Include dessert</button><button data-act="pref" data-k="chicken" aria-pressed="'+a.prefs.chicken+'">Include fried chicken</button><button data-act="pref" data-k="mild" aria-pressed="'+a.prefs.mild+'">Mild only</button></div></div>'
+     +'<div class="row-actions"><button class="btn ai" data-act="suggest"'+(br?'':' disabled')+'>Suggest bundles</button><a class="btn" href="#menu">Prefer to browse? View full menu</a></div>'
+     +(br?'':'<p class="note">Choose a branch above first, so suggestions match what is available.</p>')
+     +'<p class="note">AI suggestions can be wrong. Check items and the total before paying. For allergens, use the <a href="'+ALLERGEN_URL+'" target="_blank" rel="noopener">official declaration</a>.</p>';
+  }else if(a.state==='loading'){
+    h=aiHead()
+     +'<div class="skel" aria-hidden="true"><i style="width:92%"></i><i style="width:70%"></i><i style="width:82%"></i></div>'
+     +'<div class="prog'+(S.demo.hold?' hold':'')+'" role="progressbar" aria-label="Building suggestions" aria-valuemin="0" aria-valuemax="100"><i></i></div>'
+     +'<p class="help" id="ai-busy">Building suggestions… usually a few seconds. Nothing is added to your cart.</p>'
+     +'<div class="row-actions"><button class="btn" data-act="cancel">Cancel</button><a class="btn" href="#menu">Browse menu instead</a></div>';
+  }else if(a.state==='suggest'||a.state==='edit'){
+    var cur=a.cur,ed=a.state==='edit',items=ed?a.edit:cur.items,total=sumItems(items),over=total>a.budget;
+    var cf=ed?null:conf(cur);
+    h=aiHead()+'<div class="ai-grid '+(a.alt&&!ed?'two':'')+'"><div class="sug">'
+     +'<div class="top"><span class="pill ai">✦ AI suggestion'+(ed?' · edited by you':'')+'</span>'+(cf?'<span class="pill '+cf.c+'">'+cf.t+'</span>':'<span class="pill mute">Your edits</span>')+'</div>'
+     +'<p class="help" style="margin:0">For '+a.people+' '+(a.people===1?'person':'people')+' · budget '+peso(a.budget)+' · '+(br?esc(br.name):'')+'</p>'
+     +bundleItems(items,ed)
+     +'<div class="tot"><span>Total '+peso(total)+'</span><span class="'+(over?'bad':'ok')+'">'+(over?'Over budget by '+peso(total-a.budget):'Within budget, '+peso(a.budget-total)+' left')+'</span></div>'
+     +(ed?'<div class="field"><label for="addsel">Add another item</label><div class="row"><select id="addsel">'+MENU.filter(function(i){return avail(i)&&!items[i.id]}).map(function(i){return '<option value="'+i.id+'">'+esc(i.name)+' · '+peso(i.price)+'</option>'}).join('')+'</select><button class="btn sm" data-act="eAdd">Add</button></div></div>'
+        +'<div class="row-actions"><button class="btn ai" data-act="eDone"'+(Object.keys(items).length?'':' disabled')+'>Add to cart</button><button class="btn" data-act="eCancel">Cancel edit</button></div>'
+      :'<details class="why"><summary>Why this?</summary><ul>'+whyList(cur).map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></details>'
+        +'<div class="row-actions"><button class="btn ai" data-act="accept">Accept and add to cart</button><button class="btn" data-act="edit">Edit</button><button class="btn" data-act="regen">Regenerate</button><button class="btn" data-act="dismiss">Dismiss</button></div>')
+     +'</div>'
+     +(a.alt&&!ed?'<div class="sug alt"><div class="top"><span class="pill ai">✦ Option 2</span><span class="pill '+conf(a.alt).c+'">'+conf(a.alt).t+'</span></div>'+bundleItems(a.alt.items,false)+'<div class="tot"><span>Total '+peso(a.alt.total)+'</span></div><button class="btn sm" data-act="opt2">Review this option</button></div>':'')
+     +'</div>'
+     +'<p class="note">AI suggestions can be wrong. Check items and the total before paying. Prices and availability come from the menu data. For allergens, use the <a href="'+ALLERGEN_URL+'" target="_blank" rel="noopener">official declaration</a>.</p>';
+  }else if(a.state==='accepted'){
+    h=aiHead()+'<div class="callout gray"><h3><span class="pill ok">Added</span> '+a.acc.count+' items are in your cart</h3><p class="help">They are tagged AI in the cart. You can change or remove any of them.</p><div class="row-actions"><a class="btn primary" href="#cart">Go to cart</a><button class="btn" data-act="again">Build another</button></div></div>';
+  }else if(a.state==='low'){
+    var g=a.guess;
+    h=aiHead()+'<div class="callout warn" role="alert"><h3>⚠ Low confidence</h3><p>'+esc(a.lowMsg)+' Nothing was added to your cart.</p></div>'
+     +'<div class="row-actions"><button class="btn" data-act="raise">Raise budget</button><button class="btn" data-act="reduce">Reduce group size</button><a class="btn primary" href="#menu">Browse full menu</a></div>'
+     +(g?(a.showGuess?'<div class="sug alt"><div class="top"><span class="pill ai">✦ Best guess</span><span class="pill warn">Low match</span></div>'+bundleItems(g.items,false)+'<div class="tot"><span>Total '+peso(g.total)+'</span><span class="'+(g.total>a.budget?'bad':'ok')+'">'+(g.total>a.budget?'Over budget by '+peso(g.total-a.budget):'Within budget')+'</span></div><div class="row-actions"><button class="btn sm" data-act="acceptGuess">Add to cart anyway</button><button class="btn sm" data-act="hideGuess">Hide</button></div></div>'
+         :'<div><button class="link" data-act="showGuess">Show best guess anyway ▸</button></div>'):'');
+  }else if(a.state==='error'){
+    h=aiHead()+'<div class="callout gray" role="alert"><h3>Suggestions unavailable right now</h3><p>Your order is not affected. You can try again or keep ordering from the menu.</p><div class="row-actions"><button class="btn" data-act="suggest">Try again</button><a class="btn primary" href="#menu">Browse menu</a></div></div>'
+     +'<div><h3 style="font-size:1rem;margin-bottom:6px">Popular picks <span class="pill mute">not AI</span></h3><div class="picks">'+['spicy','siopao','halo'].map(function(id){var it=item(id);var ok=avail(it);var l=S.cart[id];
+        return '<div class="pick"><span>'+esc(it.name)+' · '+peso(it.price)+'</span>'+(ok===false?'<span class="pill bad">Not at this branch</span>':'<button class="btn sm" data-act="add" data-id="'+id+'">'+(l?'Add another ('+l.qty+')':'Add')+'</button>')+'</div>'}).join('')+'</div></div>'
+     +'<p class="note">The ordering steps are the same with or without AI.</p>';
+  }
+  el.innerHTML=h;
+}
+function focusAI(){var t=$('#ai-title');if(t)t.focus({preventScroll:true})}
+function aiAnnounce(){
+  var m={entry:'Smart Bundle Builder',loading:'Building suggestions',suggest:'AI suggestion ready',edit:'Editing suggestion',accepted:'Added to cart',low:'Low confidence, nothing added',error:'Suggestions unavailable, manual options shown'};
+  live(m[S.ai.state]||'');
+}
+function aiSection(){
+  return '<section class="block" id="ai" aria-label="Smart Bundle Builder"><span class="rat">R9 · fixes F4 · H7 H6 · AI is optional, labeled, editable and has fallbacks</span><div class="ai-panel" id="ai-panel"></div></section>';
+}
+
+/* ---------- views ---------- */
+function popularHTML(ids){return '<div class="grid">'+ids.map(function(id,i){return cardHTML(item(id),i===0)}).join('')+'</div>'}
+function promoCard(p){
+  var c=cartCalc(),on=S.promo===p.id;
+  var elig=c.count?(p.calc(c)>0?'<span class="pill ok">Applies to your cart</span>':'<span class="pill warn">'+p.needTxt(p.need(c))+'</span>'):'';
+  return '<article class="card promo"><div class="hd"><span class="pill ok">Active</span><span class="pill outline">'+p.ends+'</span><span class="pill mute">'+p.chan+'</span></div>'
+   +'<h3>'+esc(p.title)+'</h3>'+elig
+   +'<details class="terms"><summary>Terms</summary><p>'+esc(p.terms)+'</p></details>'
+   +(on?'<div class="row-actions"><span class="pill ok">✓ Applied to your order</span><button class="btn sm" data-act="promoOff">Remove</button></div>':'<div><button class="btn primary sm" data-act="promoOn" data-id="'+p.id+'">Use this promo</button></div>')
+   +'</article>';
+}
+function viewHome(){
+  var br=branch();
+  return renderStart()
+   +'<section class="block"><div class="sec-head"><h2>Popular'+(br?' at '+esc(br.name.split(',')[0]):'')+'</h2><a class="link" href="#menu">See the full menu</a></div>'+popularHTML(['spicy','siopao','braised','halo'])+'</section>'
+   +aiSection()
+   +'<section class="block"><div class="sec-head"><h2>Active promos</h2><a class="link" href="#promos">All promos</a></div><span class="rat">R4 · fixes F5 · H1 H6 · status, dates, terms, one-tap apply</span><div class="promos">'+PROMOS.map(promoCard).join('')+'</div></section>'
+   +(br?'<section class="block"><h2>Your branch</h2><div class="card"><div class="nm" style="font-weight:700">'+esc(br.name)+'</div><div class="note">'+esc(br.addr)+'</div><p style="margin-top:6px"><span class="pill '+(isOpen(br)?'ok':'bad')+'">'+(isOpen(br)?'Open':'Closed')+'</span> '+hoursTxt(br)+'</p></div></section>':'');
+}
+function viewMenu(){
+  var cats=['All'].concat(MENU.map(function(i){return i.cat}).filter(function(c,i,a){return a.indexOf(c)===i}));
+  var list=MENU.filter(function(i){return S.cat==='All'||i.cat===S.cat});
+  return '<section class="block"><div class="sec-head"><h1 style="font-size:1.7rem">Menu</h1><a class="link" href="'+ALLERGEN_URL+'" target="_blank" rel="noopener">Allergen information ↗</a></div>'
+   +'<p class="sub" style="color:var(--muted)">Prices are samples. Availability follows the branch you picked.</p>'
+   +'<div class="cats" role="group" aria-label="Menu categories">'+cats.map(function(c){return '<button class="chip" data-act="cat" data-v="'+c+'" aria-pressed="'+(S.cat===c)+'">'+c+'</button>'}).join('')+'</div>'
+   +'<div class="grid">'+list.map(function(i,n){return cardHTML(i,n===0)}).join('')+'</div></section>'
+   +'<section class="block"><div class="card"><div class="row-actions"><span class="pill ai">✦ AI</span><span><b>Ordering for a group?</b> Try the Smart Bundle Builder on the Home page.</span><a class="btn sm ai" href="#home" data-act="toAI">Open Smart Bundle Builder</a></div></div></section>';
+}
+function viewPromos(){
+  return '<section class="block"><h1 style="font-size:1.7rem">Promos</h1><p style="color:var(--muted)">Only active promos are listed. Pick one and it is applied to your order.</p><span class="rat">R4 · fixes F5 · H1 H6 H2</span><div class="promos">'+PROMOS.map(promoCard).join('')+'</div>'
+   +'<details class="card past"><summary style="cursor:pointer;font-weight:700">Past promos (1)</summary><p class="note" style="margin-top:8px"><span class="pill mute">'+PAST.ended+'</span> '+PAST.title+'. Ended promos stay out of the main list so nobody tries to use them.</p></details></section>';
+}
+function viewCart(){
+  var c=cartCalc(),ids=Object.keys(S.cart),bl=blockers(c),br=branch();
+  if(!ids.length)return '<section class="block"><h1 style="font-size:1.7rem">Your order</h1><div class="card empty"><p><b>Your cart is empty.</b></p><div class="row-actions"><a class="btn primary" href="#menu">Browse menu</a><a class="btn ai" href="#home" data-act="toAI">✦ Build a group order with AI</a></div></div></section>';
+  var lines=ids.map(function(id){var it=item(id),l=S.cart[id],a=avail(it);
+    return '<div class="cline"><div><div class="nm">'+esc(it.name)+(l.ai?' <span class="pill ai" title="Added from an AI suggestion. You can change or remove it.">✦ AI</span>':'')+(a===false?' <span class="pill bad">Not at this branch</span>':'')+'</div><div class="sub">'+peso(it.price)+' each</div></div><div class="amt">'+peso(it.price*l.qty)+'</div>'
+     +'<div><div class="stepper" role="group" aria-label="Quantity of '+esc(it.name)+'"><button data-act="dec" data-id="'+id+'" aria-label="Remove one">−</button><output>'+l.qty+'</output><button data-act="inc" data-id="'+id+'" aria-label="Add one">+</button></div></div><div style="text-align:right"><button class="link" data-act="remove" data-id="'+id+'">Remove</button></div></div>'}).join('');
+  var anyAI=ids.some(function(i){return S.cart[i].ai});
+  var promoRows=PROMOS.map(function(p){var on=S.promo===p.id;var ok=p.calc(c)>0;
+    return '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;cursor:pointer"><input type="radio" name="promo" data-act="promoPick" value="'+p.id+'" '+(on?'checked':'')+'><span><b>'+esc(p.title)+'</b><br><span class="note">'+(on?(ok?'Applied':p.needTxt(p.need(c))):'Active · '+p.ends)+'</span></span></label>'}).join('');
+  var disabled=bl.length>0;
+  return '<section class="block"><div class="sec-head"><h1 style="font-size:1.7rem">Your order</h1><span class="rat">R2 · fixes F1, F2 · H4 H2 H3 · one cart, item and branch carried over</span></div>'
+   +'<div class="cart-grid"><div class="card">'+lines+(anyAI?'<p class="note" style="margin-top:8px">Items tagged AI came from a suggestion. They are fully editable.</p>':'')+'</div>'
+   +'<div class="card lift"><h3>Summary</h3><p class="note" style="margin:4px 0 8px">'+(S.mode==='delivery'?'Delivery to '+esc(S.address||'your address'):'Pickup')+(br?' · '+esc(br.name):'')+'</p>'
+   +'<fieldset style="border:0;padding:0;margin:0 0 8px"><legend style="font-weight:700;font-size:13px;padding:0">Promo</legend>'+promoRows+(S.promo?'<button class="link" data-act="promoOff">Remove promo</button>':'')+'</fieldset>'
+   +'<div class="sumrow"><span>Subtotal</span><span>'+peso(c.sub)+'</span></div>'
+   +(c.disc?'<div class="sumrow" style="color:var(--ok)"><span>Promo</span><span>−'+peso(c.disc)+'</span></div>':'')
+   +(S.mode==='delivery'?'<div class="sumrow"><span>Delivery fee (sample)</span><span>'+peso(c.fee)+'</span></div>':'')
+   +'<div class="sumrow total"><span>Total</span><span>'+peso(c.total)+'</span></div>'
+   +'<div class="blockers">'+bl.map(function(b){return '<div class="b"><span>'+esc(b.t)+'</span><button class="btn sm" data-act="'+b.a+'" data-id="'+(b.id||'')+'">'+esc(b.l)+'</button></div>'}).join('')+'</div>'
+   +'<button class="btn primary block" data-act="place"'+(disabled?' disabled':'')+'>Place order</button><p class="note" style="margin-top:8px">Demo only. No payment is taken.</p></div></div></section>';
+}
+function viewTrack(){
+  var o=S.order;if(!o)return '<section class="block"><div class="card empty"><p><b>No active order.</b></p><a class="btn primary" href="#menu">Browse menu</a></div></section>';
+  var labels=o.mode==='delivery'?['Order received','Being prepared','Out for delivery','Delivered']:['Order received','Being prepared','Ready for pickup'];
+  var done=o.step>=labels.length-1;
+  return '<section class="block"><span class="rat">H1 · order status is always visible and says what happens next</span><div class="card lift"><div class="sec-head"><h1 style="font-size:1.6rem">Order '+o.id+'</h1><span class="pill '+(done?'ok':'warn')+'">'+(done?(o.mode==='delivery'?'Delivered':'Ready'):'In progress')+'</span></div>'
+   +'<p class="note">'+(o.mode==='delivery'?'Estimated 30 to 45 minutes · ':'')+esc(o.branch)+' · '+peso(o.total)+' · '+o.count+(o.count===1?' item':' items')+'</p>'
+   +'<ol class="steps">'+labels.map(function(l,i){return '<li class="'+(i<o.step?'done':i===o.step?(done?'done':'now'):'')+'"><span class="dotn">'+(i<o.step||(i===o.step&&done)?'✓':i+1)+'</span><span>'+l+(i===o.step&&!done?' (now)':'')+'</span></li>'}).join('')+'</ol>'
+   +'<p class="note">Demo speed: steps advance every few seconds.</p><div class="row-actions" style="margin-top:10px"><button class="btn primary" data-act="newOrder">Start a new order</button></div></div></section>';
+}
+function renderView(){
+  var m=$('#main'),v=S.view,h='';
+  if(v==='menu')h=viewMenu();else if(v==='promos')h=viewPromos();else if(v==='cart')h=viewCart();else if(v==='track')h=viewTrack();else h=viewHome();
+  m.innerHTML=h;
+  if(v==='home')renderAI();
+}
+function renderAll(){renderHeader();renderView();renderDemo()}
+
+/* ---------- toast ---------- */
+function toast(msg,undo,ms){
+  ms=ms||5000;clearTimeout(T.toast);
+  var t=$('#toast');
+  t.innerHTML='<div class="toast"><div class="r"><span>'+esc(msg)+'</span>'+(undo?'<button data-act="toastUndo">Undo</button>':'')+'</div><div class="tb" style="--ms:'+ms+'ms"><i></i></div></div>';
+  toast.undo=undo||null;
+  T.toast=setTimeout(function(){t.innerHTML='';toast.undo=null},ms);
+}
+
+/* ---------- cart ops ---------- */
+function snap(){return JSON.stringify(S.cart)}
+function addItem(id,q,ai){
+  var l=S.cart[id];if(l){l.qty+=q}else{S.cart[id]={qty:q,ai:!!ai}}
+}
+function setQty(id,d){
+  var l=S.cart[id];if(!l)return;l.qty+=d;if(l.qty<=0)delete S.cart[id];
+}
+
+/* ---------- AI flow ---------- */
+function suggest(regen){
+  if(!branch())return;
+  var a=S.ai;a.state='loading';a.regen=!!regen;a.showGuess=false;renderAI();aiAnnounce();focusAI();
+  clearTimeout(T.load);
+  var tick=function(){if(S.demo.hold){T.load=setTimeout(tick,300);return}finishSuggest()};
+  T.load=setTimeout(tick,1800);
+}
+function finishSuggest(){
+  var a=S.ai,o=S.demo.outcome;
+  if(o==='error'){a.state='error';renderAI();aiAnnounce();focusAI();return}
+  var g=a.regen&&a.list.length?{list:a.list,guess:a.guess}:generate(a.people,a.budget,a.prefs);
+  a.list=g.list;a.guess=g.guess;
+  if(o==='low'||!g.list.length){
+    if(o==='low'&&g.list.length)a.guess=g.list[0];
+    a.state='low';a.lowMsg="We couldn't find a good match for "+a.people+' '+(a.people===1?'person':'people')+' on '+peso(a.budget)+'.';
+    if(g.notes&&g.notes.length)a.lowMsg+=' '+g.notes.join(' ');
+  }else{
+    if(a.regen){a.idx=(a.idx+2)%a.list.length}else{a.idx=0}
+    a.cur=a.list[a.idx];a.alt=a.list.length>1?a.list[(a.idx+1)%a.list.length]:null;
+    if(a.alt===a.cur)a.alt=null;
+    a.state='suggest';
+  }
+  a.regen=false;renderAI();aiAnnounce();focusAI();
+}
+function acceptItems(items,edited){
+  var a=S.ai,before=snap(),cnt=0;
+  Object.keys(items).forEach(function(id){if(items[id]>0){addItem(id,items[id],true);cnt+=items[id]}});
+  var prevState=a.state;a.acc={count:cnt,edited:!!edited};a.state='accepted';
+  renderAll();aiAnnounce();focusAI();
+  toast('Added '+cnt+' items from AI suggestion',function(){
+    S.cart=JSON.parse(before);a.state=edited?'suggest':'suggest';if(!a.cur){a.state='entry'}
+    renderAll();aiAnnounce();focusAI();
+  },8000);
+}
+function maxPeople(){
+  var a=S.ai;for(var p=a.people-1;p>=1;p--){var g=generate(p,a.budget,a.prefs);if(g.list.length)return p}return 1;
+}
+
+/* ---------- demo controls ---------- */
+function renderDemo(){
+  var d=$('#demo'),b=$('#demo-btn');
+  d.hidden=!S.demo.open;b.setAttribute('aria-expanded',String(S.demo.open));
+  if(!S.demo.open)return;
+  var o=S.demo.outcome;
+  function r(v,t){return '<label><input type="radio" name="out" data-act="outcome" value="'+v+'" '+(o===v?'checked':'')+'><span>'+t+'</span></label>'}
+  d.innerHTML='<h3>Demo controls</h3><fieldset><legend>Next AI result</legend>'+r('auto','Real result (rule-based)')+r('low','Force low confidence')+r('error','Force failure')+'</fieldset>'
+   +'<label><input type="checkbox" data-act="hold" '+(S.demo.hold?'checked':'')+'><span>Hold the loading state</span></label>'
+   +'<label><input type="checkbox" data-act="rat" '+(document.body.classList.contains('show-rat')?'checked':'')+'><span>Show design rationale tags</span></label>'
+   +'<button class="btn sm" data-act="reset">Reset prototype</button>';
+}
+
+/* ---------- routing ---------- */
+function route(){
+  var h=(location.hash||'#home').slice(1);
+  if(['home','menu','promos','cart','track'].indexOf(h)<0)h='home';
+  S.view=h;clearInterval(T.track);
+  if(h==='track'&&S.order&&S.order.step<(S.order.mode==='delivery'?3:2)){
+    T.track=setInterval(function(){var o=S.order;if(!o)return;var last=o.mode==='delivery'?3:2;if(o.step<last){o.step++;if(S.view==='track')renderView()}if(o.step>=last)clearInterval(T.track)},4000);
+  }
+  renderAll();
+  window.scrollTo(0,0);
+  if(h==='home'&&route.toAI){route.toAI=false;var el=$('#ai');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- events ---------- */
+function scrollStart(){
+  if(S.view!=='home'){route.toStart=true;location.hash='#home'}
+  setTimeout(function(){var el=$('#start');if(el){el.scrollIntoView({behavior:'smooth',block:'start'});var t=$('#start-t');if(t)t.focus({preventScroll:true})}},S.view!=='home'?60:0);
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;
+  var act=t.getAttribute('data-act'),id=t.getAttribute('data-id'),a=S.ai;
+  if(t.tagName==='INPUT')return;
+  switch(act){
+    case 'mode':S.mode=t.getAttribute('data-v');renderAll();break;
+    case 'find':{var v=$('#addr');S.address=v?v.value:S.address;S.located=S.address.trim().length>2;renderAll();var st=$('#loc-status');if(st)st.textContent=S.located?'Branches sorted by distance from your address (distances are simulated).':'Enter an address to see distances.';break}
+    case 'locate':{var st2=$('#loc-status');if(st2)st2.textContent='Finding branches near you…';setTimeout(function(){S.located=true;if(!S.address.trim())S.address='Near you (simulated)';var nb=null;BRANCHES.slice().sort(function(x,y){return x.dist-y.dist}).forEach(function(b){if(!nb&&isOpen(b))nb=b});if(nb)S.branchId=nb.id;renderAll();var s3=$('#loc-status');if(s3)s3.textContent='Location is simulated in this prototype. Nearest open branch selected. You can change it.'},900);break}
+    case 'pickBranch':S.branchId=id||t.getAttribute('data-id');renderAll();break;
+    case 'scrollStart':scrollStart();break;
+    case 'goBranches':scrollStart();break;
+    case 'add':{var before=snap();addItem(id,1,false);renderAll();toast('Added '+item(id).name,function(){S.cart=JSON.parse(before);renderAll()});break}
+    case 'inc':setQty(id,1);renderAll();break;
+    case 'dec':setQty(id,-1);renderAll();break;
+    case 'remove':delete S.cart[id];renderAll();break;
+    case 'cat':S.cat=t.getAttribute('data-v');renderView();break;
+    case 'promoOn':S.promo=id;renderAll();toast('Promo applied to your order');break;
+    case 'promoOff':S.promo=null;renderAll();break;
+    case 'toAI':route.toAI=true;break;
+    case 'openHelp':{var d=$('#help');if(d.showModal)d.showModal();else d.setAttribute('open','')}break;
+    case 'closeHelp':$('#help').close();break;
+    case 'toggleDemo':S.demo.open=!S.demo.open;renderDemo();break;
+    case 'reset':{clearTimeout(T.load);clearInterval(T.track);var keep=S.demo.open;S=fresh();S.branchId=firstOpen().id;S.demo.open=keep;document.body.classList.remove('show-rat');$('#toast').innerHTML='';if(location.hash!=='#home')location.hash='#home';else renderAll();break}
+    case 'toastUndo':if(toast.undo){var u=toast.undo;toast.undo=null;$('#toast').innerHTML='';u()}break;
+    case 'place':{var c=cartCalc();if(blockers(c).length)break;var br=branch();S.order={id:'CK-'+(1000+Math.floor(Math.random()*9000)),mode:S.mode,branch:br.name,total:c.total,count:c.count,step:0};S.cart={};S.promo=null;S.ai.state='entry';location.hash='#track';break}
+    case 'newOrder':S.order=null;location.hash='#menu';break;
+    /* AI */
+    case 'ppl':a.people=Math.max(1,Math.min(12,a.people+parseInt(t.getAttribute('data-d'),10)));var o=$('#ppl-o');if(o)o.textContent=a.people;break;
+    case 'pref':{var k=t.getAttribute('data-k');a.prefs[k]=!a.prefs[k];t.setAttribute('aria-pressed',String(a.prefs[k]));break}
+    case 'suggest':suggest(false);break;
+    case 'cancel':clearTimeout(T.load);a.state='entry';renderAI();aiAnnounce();focusAI();break;
+    case 'accept':acceptItems(a.cur.items,false);break;
+    case 'edit':a.edit=Object.assign({},a.cur.items);a.state='edit';renderAI();aiAnnounce();focusAI();break;
+    case 'eInc':a.edit[id]=(a.edit[id]||0)+1;renderAI();break;
+    case 'eDec':a.edit[id]=(a.edit[id]||0)-1;if(a.edit[id]<=0)delete a.edit[id];renderAI();break;
+    case 'eAdd':{var sel=$('#addsel');if(sel&&sel.value){a.edit[sel.value]=1;renderAI()}break}
+    case 'eDone':acceptItems(a.edit,true);break;
+    case 'eCancel':a.state='suggest';renderAI();aiAnnounce();focusAI();break;
+    case 'regen':if(a.list.length<3){toast('That is the only combination that fits right now.');break}suggest(true);break;
+    case 'dismiss':a.state='entry';a.cur=null;a.alt=null;renderAI();aiAnnounce();focusAI();toast('Suggestion dismissed. Nothing was added.');break;
+    case 'opt2':if(a.alt){var tmp=a.cur;a.cur=a.alt;a.alt=tmp;renderAI();focusAI()}break;
+    case 'again':a.state='entry';a.cur=null;a.alt=null;renderAI();aiAnnounce();focusAI();break;
+    case 'raise':{var gt=a.guess?a.guess.total:a.budget+100;a.budget=Math.max(a.budget+50,Math.ceil(gt/50)*50);a.state='entry';renderAI();focusAI();toast('Budget raised to '+peso(a.budget)+'. Adjust it if you like.');break}
+    case 'reduce':{var mp=maxPeople();a.people=mp;a.state='entry';renderAI();focusAI();toast('Group size set to '+mp+'. Adjust it if you like.');break}
+    case 'showGuess':a.showGuess=true;renderAI();break;
+    case 'hideGuess':a.showGuess=false;renderAI();break;
+    case 'acceptGuess':a.cur=null;acceptItems(a.guess.items,false);break;
+  }
+});
+document.addEventListener('change',function(e){
+  var t=e.target,act=t.getAttribute&&t.getAttribute('data-act');if(!act)return;
+  if(act==='promoPick'){S.promo=t.value;renderAll()}
+  if(act==='outcome'){S.demo.outcome=t.value}
+  if(act==='hold'){S.demo.hold=t.checked;var p=$('.prog');if(p)p.classList.toggle('hold',S.demo.hold)}
+  if(act==='rat'){document.body.classList.toggle('show-rat',t.checked)}
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.id==='bud'){var v=parseInt(t.value,10);S.ai.budget=isNaN(v)?0:Math.max(0,v)}
+  if(t.id==='addr'){S.address=t.value}
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&e.target.id==='addr'){e.preventDefault();var b=$('[data-act="find"]');if(b)b.click()}
+  if(e.key==='Escape'&&S.demo.open){S.demo.open=false;renderDemo()}
+});
+
+route();
+})();
+</script>
+</body>
+</html>
